@@ -1,1 +1,465 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZAK Express Live - Customer</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--navy:#071b36;--blue:#1268c4;--yellow:#ffd21f}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f9;color:#142238;font-family:Arial,sans-serif}
+header{background:var(--navy);color:white;padding:22px 16px;border-bottom:5px solid var(--yellow)}
+header h1{font-size:22px;margin:0}
+header p{color:#d8e4f3;font-size:13px;margin:7px 0 0}
+.brand{color:var(--yellow)}
+main{max-width:650px;margin:auto;padding:16px}
+.card{background:white;border-radius:15px;padding:20px;margin:16px 0;box-shadow:0 3px 14px #102b4a12}
+h2{font-size:19px;margin:0 0 12px}
+.muted{color:#64748b;font-size:13px;line-height:1.5}
+.timer{text-align:center;font-size:40px;font-weight:bold;color:var(--blue);margin:20px}
+button{width:100%;border:0;border-radius:10px;padding:16px;margin:7px 0;font-size:16px;font-weight:bold;cursor:pointer}
+.yes{background:var(--yellow);color:var(--navy)}
+.no{background:#e8edf4;color:#25364b}
+#map{height:340px;border-radius:12px;margin:14px 0}
+.status{text-align:center;font-weight:bold;margin:12px 0}
+.info{background:#eef5ff;padding:13px;border-radius:10px;margin-top:12px;font-size:14px;line-height:1.5}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<header>
+<h1><span class="brand">ZAK</span> EXPRESS LIVE</h1>
+<p>YOUR PARCEL. OUR PRIORITY.</p>
+</header>
+
+<main>
+
+<section class="card" id="loading">
+Loading your delivery request...
+</section>
+
+<section class="card hidden" id="response">
+<h2>Please confirm your availability</h2>
+
+<p class="muted">
+A ZAK Express driver is arranging your delivery.
+Please let us know if you are available to receive your parcel.
+</p>
+
+<div class="timer" id="timer">05:00</div>
+
+<button class="yes" id="available">
+YES, I AM AVAILABLE
+</button>
+
+<button class="no" id="unavailable">
+I AM NOT AVAILABLE
+</button>
+
+<p class="muted">
+Please respond within five minutes. The request expires automatically after that period.
+</p>
+</section>
+
+<section class="card hidden" id="tracking">
+<h2 id="trackTitle">Your driver is on the way</h2>
+
+<div class="status" id="trackStatus">
+Waiting for location...
+</div>
+
+<div id="map"></div>
+
+<div class="info" id="mapInfo">
+Your driver's live location will appear here when the journey begins.
+</div>
+
+<p class="muted">
+Keep this page open to see location updates. The driver's phone must have GPS and internet access enabled.
+</p>
+</section>
+
+<section class="card hidden" id="finished">
+<h2 id="finishedTitle">Delivery update</h2>
+<p id="finishedText" class="muted"></p>
+</section>
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+const SUPABASE_URL =
+"https://vkuggvngyqnkfpvkmgsy.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_omtwOR8hjH9oTW2ay_IAXQ_l99nodpi";
+
+const db = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+const $ = id => document.getElementById(id);
+
+const token = new URLSearchParams(
+location.search
+).get("token");
+
+let request = null;
+let timer = null;
+let poller = null;
+let map = null;
+let driverMarker = null;
+let destinationMarker = null;
+let routeLayer = null;
+let destinationCoords = null;
+let lastRoute = 0;
+
+function show(id){
+  $(id).classList.remove("hidden");
+}
+
+function hide(id){
+  $(id).classList.add("hidden");
+}
+
+function finish(title,text){
+  hide("response");
+  hide("tracking");
+  hide("loading");
+  show("finished");
+
+  $("finishedTitle").textContent = title;
+  $("finishedText").textContent = text;
+}
+
+function secondsRemaining(expires){
+  return Math.max(
+    0,
+    Math.floor((new Date(expires)-Date.now())/1000)
+  );
+}
+
+function updateClock(){
+  if(!request) return;
+
+  const seconds = secondsRemaining(request.expires_at);
+
+  $("timer").textContent =
+    String(Math.floor(seconds/60)).padStart(2,"0")
+    + ":" +
+    String(seconds%60).padStart(2,"0");
+
+  if(seconds <= 0){
+    clearInterval(timer);
+    timer = null;
+    refresh();
+  }
+}
+
+async function loadDetails(){
+  if(!token){
+    finish(
+      "Invalid delivery link",
+      "This link is incomplete. Please contact the person arranging your delivery."
+    );
+    return;
+  }
+
+  const {data,error} = await db.rpc(
+    "get_live_request_details",
+    {p_token:token}
+  );
+
+  if(error || !data?.success){
+    finish(
+      "Link unavailable",
+      error?.message || data?.message || "This request could not be opened."
+    );
+    return;
+  }
+
+  request = data;
+
+  $("loading").textContent =
+    "Tracking number: " + data.tracking_number;
+
+  await refresh();
+}
+
+async function respond(value){
+  $("available").disabled = true;
+  $("unavailable").disabled = true;
+
+  const {data,error} = await db.rpc(
+    "respond_to_live_request",
+    {
+      p_token:token,
+      p_response:value
+    }
+  );
+
+  if(error || !data?.success){
+    alert(
+      error?.message ||
+      data?.message ||
+      "Your response could not be sent."
+    );
+
+    $("available").disabled = false;
+    $("unavailable").disabled = false;
+
+    await refresh();
+    return;
+  }
+
+  clearInterval(timer);
+  timer = null;
+
+  await refresh();
+}
+
+$("available").onclick = ()=>respond("available");
+$("unavailable").onclick = ()=>respond("unavailable");
+
+async function refresh(){
+  const {data,error} = await db.rpc(
+    "get_live_request_details",
+    {p_token:token}
+  );
+
+  if(error || !data?.success){
+    finish(
+      "Link unavailable",
+      error?.message || data?.message || "Unable to retrieve this request."
+    );
+    return;
+  }
+
+  request = data;
+
+  const status = data.status;
+
+  if(status === "pending"){
+    hide("loading");
+    hide("tracking");
+    hide("finished");
+    show("response");
+
+    $("available").disabled = false;
+    $("unavailable").disabled = false;
+
+    updateClock();
+
+    if(!timer){
+      timer = setInterval(updateClock,1000);
+    }
+
+    return;
+  }
+
+  clearInterval(timer);
+  timer = null;
+
+  hide("response");
+  hide("loading");
+
+  if(status === "available"){
+    finish(
+      "Thank you!",
+      "You have confirmed availability. The driver has been notified. Your live map will appear when the driver starts the journey."
+    );
+    return;
+  }
+
+  if(status === "unavailable"){
+    finish(
+      "Response received",
+      "Thank you for letting us know. The driver has been notified that you are unavailable."
+    );
+    return;
+  }
+
+  if(status === "expired"){
+    finish(
+      "Request expired",
+      "The five-minute response period has ended. Please contact the sender if you still need this delivery."
+    );
+    return;
+  }
+
+  if(status === "on_the_way"){
+    hide("finished");
+    show("tracking");
+    await updateMap();
+    return;
+  }
+
+  if(status === "completed"){
+    finish(
+      "Delivery completed",
+      "The delivery has been marked complete. Live location sharing has ended."
+    );
+    return;
+  }
+
+  if(status === "cancelled"){
+    finish(
+      "Request cancelled",
+      "This delivery request has been cancelled."
+    );
+    return;
+  }
+
+  finish(
+    "Delivery update",
+    "Current status: " + status.replaceAll("_"," ")
+  );
+}
+
+async function geocodeAddress(address){
+  try{
+    const url =
+      "https://nominatim.openstreetmap.org/search?format=json&limit=1&q="
+      + encodeURIComponent(address);
+
+    const response = await fetch(url);
+    const results = await response.json();
+
+    if(results[0]){
+      return [
+        Number(results[0].lat),
+        Number(results[0].lon)
+      ];
+    }
+  }catch(error){
+    console.log(error);
+  }
+
+  return null;
+}
+
+async function updateMap(){
+  const {data,error} = await db.rpc(
+    "get_customer_live_tracking",
+    {p_token:token}
+  );
+
+  if(error || !data?.success){
+    $("mapInfo").textContent =
+      error?.message || data?.message || "Waiting for driver location...";
+    return;
+  }
+
+  if(data.latitude == null || data.longitude == null){
+    $("mapInfo").textContent =
+      "Waiting for the driver's first GPS location...";
+    return;
+  }
+
+  const driver = [
+    Number(data.latitude),
+    Number(data.longitude)
+  ];
+
+  if(!map){
+    map = L.map("map").setView(driver,14);
+
+    L.tileLayer(
+      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {
+        maxZoom:19,
+        attribution:"© OpenStreetMap"
+      }
+    ).addTo(map);
+  }
+
+  if(!driverMarker){
+    driverMarker = L.marker(driver)
+      .addTo(map)
+      .bindPopup("Your driver");
+  }else{
+    driverMarker.setLatLng(driver);
+  }
+
+  if(!destinationCoords){
+    destinationCoords =
+      await geocodeAddress(request.delivery_address || "");
+
+    if(destinationCoords){
+      destinationMarker = L.marker(destinationCoords)
+        .addTo(map)
+        .bindPopup("Delivery address");
+    }
+  }
+
+  const now = Date.now();
+
+  if(destinationCoords && now-lastRoute > 30000){
+    lastRoute = now;
+
+    try{
+      const url =
+        `https://router.project-osrm.org/route/v1/driving/` +
+        `${driver[1]},${driver[0]};` +
+        `${destinationCoords[1]},${destinationCoords[0]}` +
+        `?overview=full&geometries=geojson`;
+
+      const response = await fetch(url);
+      const result = await response.json();
+
+      if(result.routes?.[0]){
+        if(routeLayer){
+          map.removeLayer(routeLayer);
+        }
+
+        routeLayer = L.geoJSON(
+          result.routes[0].geometry
+        ).addTo(map);
+
+        const route = result.routes[0];
+
+        const km = (route.distance/1000).toFixed(1);
+        const minutes = Math.max(
+          1,
+          Math.round(route.duration/60)
+        );
+
+        $("mapInfo").textContent =
+          `Approx. ${km} km · ${minutes} min estimated driving time to your address.`;
+      }
+    }catch(error){
+      $("mapInfo").textContent =
+        "Your driver's location is shown. Route information is temporarily unavailable.";
+    }
+  }
+
+  if(!destinationCoords){
+    $("mapInfo").textContent =
+      "Your driver's live location is shown. We could not map the delivery address automatically.";
+  }
+
+  if(destinationCoords){
+    map.fitBounds(
+      L.latLngBounds([driver,destinationCoords]),
+      {padding:[25,25]}
+    );
+  }else{
+    map.setView(driver,15);
+  }
+
+  setTimeout(()=>map?.invalidateSize(),100);
+}
+
+loadDetails();
+
+poller = setInterval(refresh,5000);
+</script>
+</body>
+</html>
