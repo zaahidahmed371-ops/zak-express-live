@@ -173,7 +173,22 @@ return;
 }
 $("createBtn").disabled=true;
 try{
-const {data,error}=await db.from("live_requests").insert({
+const {error:customerError}=await db
+.from("live_customers")
+.upsert({
+customer_name:name,
+customer_phone:phone,
+delivery_address:address,
+created_by:user.id
+},{
+onConflict:"customer_name,customer_phone,created_by",
+ignoreDuplicates:true
+});
+
+if(customerError)throw customerError;
+
+await loadCustomers();
+  const {data,error}=await db.from("live_requests").insert({
 tracking_number:trackingNumber(),
 customer_name:name,
 customer_phone:phone,
