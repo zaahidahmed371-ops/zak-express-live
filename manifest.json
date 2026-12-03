@@ -1,1 +1,19 @@
-
+{
+  "name": "ZAK Express Live",
+  "short_name": "ZAK Live",
+  "description": "ZAK Express driver and live delivery tracking",
+  "start_url": "/driver.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f7fc",
+  "theme_color": "#071b36",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
