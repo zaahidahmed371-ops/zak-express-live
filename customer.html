@@ -1,93 +1,314 @@
 
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ZAK Express Live - Customer</title>
+<meta name="theme-color" content="#071b36">
+<title>ZAK Express Live</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{--navy:#071b36;--blue:#1268c4;--yellow:#ffd21f}
+:root{
+  --navy:#071b36;
+  --blue:#1268c4;
+  --yellow:#ffd21f;
+  --light:#f3f7fc;
+  --muted:#718096;
+}
 *{box-sizing:border-box}
-body{margin:0;background:#f2f5f9;color:#142238;font-family:Arial,sans-serif}
-header{background:var(--navy);color:white;padding:22px 16px;border-bottom:5px solid var(--yellow)}
-header h1{font-size:22px;margin:0}
-header p{color:#d8e4f3;font-size:13px;margin:7px 0 0}
+body{
+  margin:0;
+  background:var(--light);
+  color:var(--navy);
+  font-family:Arial,sans-serif;
+}
+header{
+  background:linear-gradient(135deg,#071b36,#103d70);
+  color:white;
+  padding:23px 19px 25px;
+  border-bottom:5px solid var(--yellow);
+  border-radius:0 0 25px 25px;
+}
+.brandline{
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+.logo{
+  width:43px;
+  height:43px;
+  border-radius:13px;
+  background:var(--yellow);
+  color:var(--navy);
+  display:grid;
+  place-items:center;
+  font-size:19px;
+  font-weight:1000;
+}
+header h1{
+  font-size:21px;
+  margin:0;
+  letter-spacing:.5px;
+}
 .brand{color:var(--yellow)}
-main{max-width:650px;margin:auto;padding:16px}
-.card{background:white;border-radius:15px;padding:20px;margin:16px 0;box-shadow:0 3px 14px #102b4a12}
-h2{font-size:19px;margin:0 0 12px}
-.muted{color:#64748b;font-size:13px;line-height:1.5}
-.timer{text-align:center;font-size:40px;font-weight:bold;color:var(--blue);margin:20px}
-button{width:100%;border:0;border-radius:10px;padding:16px;margin:7px 0;font-size:16px;font-weight:bold;cursor:pointer}
-.yes{background:var(--yellow);color:var(--navy)}
-.no{background:#e8edf4;color:#25364b}
-#map{height:340px;border-radius:12px;margin:14px 0}
-.status{text-align:center;font-weight:bold;margin:12px 0}
-.info{background:#eef5ff;padding:13px;border-radius:10px;margin-top:12px;font-size:14px;line-height:1.5}
+header p{
+  color:#d8e7f7;
+  font-size:12px;
+  letter-spacing:2px;
+  margin:12px 0 0;
+}
+main{
+  max-width:650px;
+  margin:auto;
+  padding:15px;
+}
+.card{
+  background:white;
+  border-radius:22px;
+  padding:22px;
+  margin:15px 0;
+  box-shadow:0 7px 24px #102b4a12;
+  border:1px solid #e8eef6;
+}
+.hero{
+  background:linear-gradient(145deg,#ffffff,#eef6ff);
+  text-align:center;
+  padding:27px 20px;
+}
+.emoji{
+  font-size:47px;
+  margin-bottom:12px;
+  animation:bob 2.5s ease-in-out infinite;
+}
+@keyframes bob{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-7px)}
+}
+h2{
+  font-size:22px;
+  margin:0 0 10px;
+}
+.muted{
+  color:var(--muted);
+  font-size:14px;
+  line-height:1.6;
+}
+.tracking-pill{
+  display:inline-block;
+  background:#eaf3ff;
+  color:var(--blue);
+  border-radius:30px;
+  padding:9px 15px;
+  font-size:12px;
+  font-weight:bold;
+  margin-top:13px;
+  letter-spacing:.5px;
+}
+.timer-wrap{
+  display:flex;
+  justify-content:center;
+  margin:22px auto;
+}
+.timer-ring{
+  width:145px;
+  height:145px;
+  border-radius:50%;
+  background:conic-gradient(var(--yellow) 0deg,#e8edf4 0deg);
+  display:grid;
+  place-items:center;
+  position:relative;
+}
+.timer-inner{
+  width:125px;
+  height:125px;
+  background:white;
+  border-radius:50%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+}
+.timer{
+  font-size:35px;
+  font-weight:900;
+  color:var(--navy);
+  font-variant-numeric:tabular-nums;
+}
+.timer-label{
+  color:var(--muted);
+  font-size:11px;
+  margin-top:3px;
+}
+button{
+  width:100%;
+  border:0;
+  border-radius:14px;
+  padding:17px;
+  margin:7px 0;
+  font-size:15px;
+  font-weight:900;
+  cursor:pointer;
+  transition:transform .15s,opacity .15s;
+}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.yes{
+  background:var(--yellow);
+  color:var(--navy);
+  box-shadow:0 5px 0 #e5b900;
+}
+.no{
+  background:#edf2f7;
+  color:#35445a;
+}
+.status{
+  text-align:center;
+  font-weight:bold;
+  margin:13px 0;
+  color:var(--blue);
+}
+.status-dot{
+  display:inline-block;
+  width:9px;
+  height:9px;
+  background:#16b978;
+  border-radius:50%;
+  margin-right:7px;
+  box-shadow:0 0 0 5px #16b97820;
+}
+#map{
+  height:390px;
+  border-radius:18px;
+  margin:17px 0;
+  border:1px solid #dce5ef;
+  z-index:1;
+}
+.info{
+  background:#edf5ff;
+  padding:16px;
+  border-radius:15px;
+  margin-top:12px;
+  font-size:14px;
+  line-height:1.6;
+}
+.destination{
+  background:#fff9df;
+  border:1px solid #f4e5a4;
+  padding:13px;
+  border-radius:13px;
+  margin-top:12px;
+  font-size:13px;
+  line-height:1.5;
+}
+.finish-icon{
+  font-size:58px;
+  margin-bottom:12px;
+  animation:bob 2.5s ease-in-out infinite;
+}
+.footer{
+  text-align:center;
+  color:#8a98a9;
+  font-size:11px;
+  padding:15px 0 25px;
+  letter-spacing:.5px;
+}
 .hidden{display:none!important}
+.leaflet-popup-content-wrapper{
+  border-radius:12px;
+}
+@media(max-width:400px){
+  .card{padding:18px}
+  #map{height:330px}
+}
 </style>
 </head>
 <body>
 
 <header>
-<h1><span class="brand">ZAK</span> EXPRESS LIVE</h1>
-<p>YOUR PARCEL. OUR PRIORITY.</p>
+  <div class="brandline">
+    <div class="logo">Z</div>
+    <h1><span class="brand">ZAK</span> EXPRESS LIVE</h1>
+  </div>
+  <p>YOUR PARCEL. OUR PRIORITY.</p>
 </header>
 
 <main>
 
 <section class="card" id="loading">
-Loading your delivery request...
+  <div class="hero">
+    <div class="emoji">📦</div>
+    <h2>Getting things ready!</h2>
+    <p class="muted">We're loading your ZAK Express delivery details...</p>
+  </div>
 </section>
 
 <section class="card hidden" id="response">
-<h2>Please confirm your availability</h2>
+  <div class="hero">
+    <div class="emoji">🚚</div>
+    <h2>Your delivery is almost there!</h2>
+    <p class="muted">
+      A ZAK Express driver is arranging your delivery.
+      Can you receive your parcel?
+    </p>
+    <div class="tracking-pill" id="responseTracking">YOUR DELIVERY</div>
+  </div>
 
-<p class="muted">
-A ZAK Express driver is arranging your delivery.
-Please let us know if you are available to receive your parcel.
-</p>
+  <div class="timer-wrap">
+    <div class="timer-ring" id="timerRing">
+      <div class="timer-inner">
+        <div class="timer" id="timer">05:00</div>
+        <div class="timer-label">TIME TO RESPOND</div>
+      </div>
+    </div>
+  </div>
 
-<div class="timer" id="timer">05:00</div>
+  <button class="yes" id="available">✓ YES, I'M AVAILABLE</button>
+  <button class="no" id="unavailable">✕ NOT AVAILABLE</button>
 
-<button class="yes" id="available">
-YES, I AM AVAILABLE
-</button>
-
-<button class="no" id="unavailable">
-I AM NOT AVAILABLE
-</button>
-
-<p class="muted">
-Please respond within five minutes. The request expires automatically after that period.
-</p>
+  <p class="muted" style="text-align:center">
+    Please respond within five minutes so we can plan your delivery.
+  </p>
 </section>
 
 <section class="card hidden" id="tracking">
-<h2 id="trackTitle">Your driver is on the way</h2>
+  <div class="hero">
+    <div class="emoji">🛵</div>
+    <h2 id="trackTitle">Your driver is on the way!</h2>
+    <p class="muted">Follow your ZAK Express delivery in real time.</p>
+    <div class="tracking-pill" id="trackingNumber">LIVE DELIVERY</div>
+  </div>
 
-<div class="status" id="trackStatus">
-Waiting for location...
-</div>
+  <div class="status">
+    <span class="status-dot"></span>
+    <span id="trackStatus">Connecting to driver...</span>
+  </div>
 
-<div id="map"></div>
+  <div id="map"></div>
 
-<div class="info" id="mapInfo">
-Your driver's live location will appear here when the journey begins.
-</div>
+  <div class="info" id="mapInfo">
+    📍 Your driver's live location will appear here when the journey begins.
+  </div>
 
-<p class="muted">
-Keep this page open to see location updates. The driver's phone must have GPS and internet access enabled.
-</p>
+  <div class="destination" id="destinationInfo">
+    🏁 Your delivery destination will appear here.
+  </div>
+
+  <p class="muted">
+    Keep this page open for the latest location updates.
+    The driver's phone needs GPS and internet access.
+  </p>
 </section>
 
 <section class="card hidden" id="finished">
-<h2 id="finishedTitle">Delivery update</h2>
-<p id="finishedText" class="muted"></p>
+  <div class="hero">
+    <div class="finish-icon" id="finishIcon">🎉</div>
+    <h2 id="finishedTitle">Delivery update</h2>
+    <p id="finishedText" class="muted"></p>
+    <div class="tracking-pill">ZAK EXPRESS · YOUR PARCEL. OUR PRIORITY.</div>
+  </div>
 </section>
 
+<div class="footer">POWERED BY ZAK EXPRESS</div>
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -137,6 +358,18 @@ function finish(title,text){
 
   $("finishedTitle").textContent = title;
   $("finishedText").textContent = text;
+
+  if(title === "Delivery completed"){
+    $("finishIcon").textContent = "🎉";
+  }else if(title === "Request expired"){
+    $("finishIcon").textContent = "⏰";
+  }else if(title === "Response received"){
+    $("finishIcon").textContent = "👍";
+  }else if(title === "Invalid delivery link" || title === "Link unavailable"){
+    $("finishIcon").textContent = "⚠️";
+  }else{
+    $("finishIcon").textContent = "📦";
+  }
 }
 
 function secondsRemaining(expires){
@@ -150,11 +383,19 @@ function updateClock(){
   if(!request) return;
 
   const seconds = secondsRemaining(request.expires_at);
+  const minutes = Math.floor(seconds/60);
+  const remainder = seconds%60;
 
   $("timer").textContent =
-    String(Math.floor(seconds/60)).padStart(2,"0")
+    String(minutes).padStart(2,"0")
     + ":" +
-    String(seconds%60).padStart(2,"0");
+    String(remainder).padStart(2,"0");
+
+  const progress = Math.max(0,seconds/300);
+  const degrees = progress*360;
+
+  $("timerRing").style.background =
+    `conic-gradient(var(--yellow) ${degrees}deg,#e8edf4 ${degrees}deg)`;
 
   if(seconds <= 0){
     clearInterval(timer);
@@ -187,8 +428,20 @@ async function loadDetails(){
 
   request = data;
 
-  $("loading").textContent =
-    "Tracking number: " + data.tracking_number;
+  $("loading").innerHTML =
+    '<div class="hero"><div class="emoji">📦</div><h2>Delivery found!</h2><p class="muted">Your tracking number</p><div class="tracking-pill"></div></div>';
+
+  $("loading").querySelector(".tracking-pill").textContent =
+    data.tracking_number;
+
+  $("responseTracking").textContent =
+    data.tracking_number;
+
+  $("trackingNumber").textContent =
+    data.tracking_number;
+
+  $("destinationInfo").textContent =
+    "🏁 Destination: " + (data.delivery_address || "Address supplied to driver");
 
   await refresh();
 }
@@ -252,6 +505,9 @@ async function refresh(){
     hide("finished");
     show("response");
 
+    $("responseTracking").textContent =
+      data.tracking_number;
+
     $("available").disabled = false;
     $("unavailable").disabled = false;
 
@@ -272,16 +528,16 @@ async function refresh(){
 
   if(status === "available"){
     finish(
-      "Thank you!",
-      "You have confirmed availability. The driver has been notified. Your live map will appear when the driver starts the journey."
+      "You're all set!",
+      "Thanks for confirming! The driver has been notified. Your live map will appear here as soon as the journey begins."
     );
     return;
   }
 
   if(status === "unavailable"){
     finish(
-      "Response received",
-      "Thank you for letting us know. The driver has been notified that you are unavailable."
+      "Thanks for letting us know!",
+      "Your response has been sent to the driver. We appreciate you keeping us updated."
     );
     return;
   }
@@ -297,6 +553,7 @@ async function refresh(){
   if(status === "on_the_way"){
     hide("finished");
     show("tracking");
+    $("trackStatus").textContent = "Driver is on the way";
     await updateMap();
     return;
   }
@@ -304,7 +561,7 @@ async function refresh(){
   if(status === "completed"){
     finish(
       "Delivery completed",
-      "The delivery has been marked complete. Live location sharing has ended."
+      "Your delivery has been marked complete. Thank you for choosing ZAK Express. We hope to deliver for you again! 🎉"
     );
     return;
   }
@@ -359,7 +616,7 @@ async function updateMap(){
 
   if(data.latitude == null || data.longitude == null){
     $("mapInfo").textContent =
-      "Waiting for the driver's first GPS location...";
+      "📍 Waiting for the driver's first GPS location...";
     return;
   }
 
@@ -381,9 +638,16 @@ async function updateMap(){
   }
 
   if(!driverMarker){
-    driverMarker = L.marker(driver)
+    const driverIcon = L.divIcon({
+      className:"",
+      html:'<div style="width:38px;height:38px;border-radius:50%;background:#ffd21f;border:4px solid white;box-shadow:0 3px 12px #071b3670;display:grid;place-items:center;font-size:19px">🚚</div>',
+      iconSize:[38,38],
+      iconAnchor:[19,19]
+    });
+
+    driverMarker = L.marker(driver,{icon:driverIcon})
       .addTo(map)
-      .bindPopup("Your driver");
+      .bindPopup("Your ZAK Express driver");
   }else{
     driverMarker.setLatLng(driver);
   }
@@ -395,7 +659,7 @@ async function updateMap(){
     if(destinationCoords){
       destinationMarker = L.marker(destinationCoords)
         .addTo(map)
-        .bindPopup("Delivery address");
+        .bindPopup("Your delivery destination");
     }
   }
 
@@ -420,7 +684,14 @@ async function updateMap(){
         }
 
         routeLayer = L.geoJSON(
-          result.routes[0].geometry
+          result.routes[0].geometry,
+          {
+            style:{
+              color:"#1268c4",
+              weight:6,
+              opacity:.85
+            }
+          }
         ).addTo(map);
 
         const route = result.routes[0];
@@ -432,7 +703,7 @@ async function updateMap(){
         );
 
         $("mapInfo").textContent =
-          `Approx. ${km} km · ${minutes} min estimated driving time to your address.`;
+          `🚚 Your driver is approximately ${km} km away · ${minutes} min estimated driving time.`;
       }
     }catch(error){
       $("mapInfo").textContent =
@@ -442,7 +713,7 @@ async function updateMap(){
 
   if(!destinationCoords){
     $("mapInfo").textContent =
-      "Your driver's live location is shown. We could not map the delivery address automatically.";
+      "📍 Your driver's live location is shown. We could not map the delivery address automatically.";
   }
 
   if(destinationCoords){
