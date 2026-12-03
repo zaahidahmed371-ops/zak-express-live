@@ -1,1 +1,7 @@
-
+<escape><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="110" fill="#071b36"/>
+  <rect x="65" y="65" width="382" height="382" rx="80" fill="#ffd21f"/>
+  <text x="256" y="330" text-anchor="middle"
+        font-family="Arial,sans-serif" font-size="290"
+        font-weight="900" fill="#071b36">Z</text>
+</svg></escape>
