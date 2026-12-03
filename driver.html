@@ -142,6 +142,7 @@ $("app").classList.toggle("hidden",!user);
 if(user){
 $("who").textContent=user.email||"Driver";
 await loadRequests();
+await loadCustomers();
 clearInterval(poller);
 poller=setInterval(loadRequests,5000);
 }else clearInterval(poller);
