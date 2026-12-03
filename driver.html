@@ -202,7 +202,49 @@ $("createBtn").disabled=false;
 }
 }
 $("createBtn").onclick=createRequest;
+async function loadCustomers(){
+if(!user)return;
 
+const {data,error}=await db
+.from("live_customers")
+.select("id,customer_name,customer_phone,delivery_address")
+.eq("created_by",user.id)
+.order("customer_name");
+
+if(error){
+console.error("Customer loading error:",error);
+return;
+}
+
+const dropdown=$("savedCustomer");
+dropdown.innerHTML='<option value="">➕ Add new customer / Select customer</option>';
+
+(data||[]).forEach(customer=>{
+const option=document.createElement("option");
+option.value=customer.id;
+option.textContent=customer.customer_name+" - "+customer.customer_phone;
+dropdown.appendChild(option);
+});
+}
+
+function selectCustomer(){
+const dropdown=$("savedCustomer");
+const id=dropdown.value;
+
+if(!id){
+$("customerName").value="";
+$("phone").value="";
+$("address").value="";
+return;
+}
+
+const customer=window.savedCustomers?.find(c=>c.id===id);
+if(!customer)return;
+
+$("customerName").value=customer.customer_name;
+$("phone").value=customer.customer_phone;
+$("address").value=customer.delivery_address;
+}
 async function loadRequests(){
 if(!user)return;
 const {data,error}=await db.from("live_requests")
