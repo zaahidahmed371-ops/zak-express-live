@@ -440,7 +440,8 @@ async function loadDetails(){
 
   $("trackingNumber").textContent =
     data.tracking_number;
-
+$("vehicleRegistration").textContent =
+  "🚗 VEHICLE: " + (data.vehicle_registration || "Not provided");
   $("destinationInfo").textContent =
     "🏁 Destination: " + (data.delivery_address || "Address supplied to driver");
 
