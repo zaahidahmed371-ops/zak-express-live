@@ -200,9 +200,8 @@ async function createRequest(){
     if(error) throw error;
 
     const customerURL =
-      location.origin +
-      location.pathname.replace(/driver\.html$/i,"customer.html") +
-      "?token=" + encodeURIComponent(data.public_token);
+  location.origin + "/customer.html?token=" +
+  encodeURIComponent(data.public_token);
 
     let digits = phone.replace(/\D/g,"");
     if(digits.startsWith("0")){
