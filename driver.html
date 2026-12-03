@@ -215,7 +215,7 @@ if(error){
 console.error("Customer loading error:",error);
 return;
 }
-
+window.savedCustomers=data||[];
 const dropdown=$("savedCustomer");
 dropdown.innerHTML='<option value="">➕ Add new customer / Select customer</option>';
 
