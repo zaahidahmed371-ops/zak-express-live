@@ -1,1 +1,436 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZAK Express Live - Driver</title>
+<style>
+:root{--navy:#071b36;--blue:#1268c4;--yellow:#ffd21f}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f5f9;color:#142238;font-family:Arial,sans-serif}
+header{background:var(--navy);color:white;padding:22px;border-bottom:5px solid var(--yellow)}
+header h1{margin:0;font-size:23px}
+header p{margin:7px 0 0;color:#d8e4f3;font-size:13px}
+main{max-width:800px;margin:auto;padding:16px}
+.card{background:white;border-radius:14px;padding:18px;margin:14px 0;box-shadow:0 3px 14px #102b4a12}
+h2{font-size:19px;margin:0 0 14px}
+label{display:block;font-weight:bold;font-size:13px;margin:13px 0 5px}
+input{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px}
+button{border:0;border-radius:9px;padding:14px;background:var(--blue);color:white;font-size:15px;font-weight:bold;cursor:pointer}
+button.yellow{background:var(--yellow);color:var(--navy)}
+button.dark{background:var(--navy)}
+button.red{background:#b42318}
+button:disabled{opacity:.5}
+.full{width:100%;margin-top:14px}
+.hidden{display:none!important}
+.muted{color:#64748b;font-size:13px;line-height:1.5}
+.status{font-size:13px;margin-top:12px;white-space:pre-wrap}
+.ok{color:#087443}.err{color:#b42318}
+.item{border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:10px 0}
+.pill{display:inline-block;padding:5px 9px;border-radius:20px;background:#e8f1ff;color:#1456a0;font-size:12px;font-weight:bold}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header>
+<h1><span style="color:#ffd21f">ZAK</span> EXPRESS LIVE</h1>
+<p>YOUR PARCEL. OUR PRIORITY. | DRIVER PORTAL</p>
+</header>
+
+<main>
+
+<section id="login" class="card">
+<h2>Driver sign in</h2>
+<label>Email address</label>
+<input id="email" type="email" autocomplete="username">
+<label>Password</label>
+<input id="password" type="password" autocomplete="current-password">
+<button id="loginBtn" class="full">SIGN IN</button>
+<div id="loginMsg" class="status"></div>
+</section>
+
+<section id="app" class="hidden">
+
+<div class="row">
+<div>
+<strong id="who"></strong>
+<div class="muted">Driver dashboard</div>
+</div>
+<button id="logoutBtn" class="dark">Sign out</button>
+</div>
+
+<section class="card">
+<h2>New delivery request</h2>
+
+<label>Customer name</label>
+<input id="customerName" placeholder="Customer name">
+
+<label>Customer WhatsApp number</label>
+<input id="phone" type="tel" placeholder="e.g. 0821234567">
+
+<label>Delivery address</label>
+<input id="address" placeholder="Full delivery address">
+
+<button id="createBtn" class="yellow full">
+CREATE REQUEST
+</button>
+
+<div id="createMsg" class="status"></div>
+</section>
+
+<section class="card">
+<h2>Active journey</h2>
+<div id="active">No active journey.</div>
+</section>
+
+<section class="card">
+<h2>Recent delivery requests</h2>
+<div id="requests">Loading requests...</div>
+<button id="refreshBtn" class="dark full">REFRESH</button>
+</section>
+
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const SUPABASE_URL =
+"https://vkuggvngyqnkfpvkmgsy.supabase.co";
+
+const SUPABASE_KEY =
+"sb_publishable_omtwOR8hjH9oTW2ay_IAXQ_l99nodpi";
+
+const db = window.supabase.createClient(
+SUPABASE_URL,
+SUPABASE_KEY
+);
+
+const $ = id => document.getElementById(id);
+
+let user = null;
+let poller = null;
+let watchId = null;
+let activeId = null;
+
+function message(id,text,success=false){
+  $(id).textContent = text;
+  $(id).className = "status " + (success ? "ok" : "err");
+}
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g,c=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+
+function trackingNumber(){
+  return "ZL" + Date.now().toString().slice(-10)
+    + Math.random().toString(10).slice(2,7);
+}
+
+async function showSession(session){
+  user = session?.user || null;
+
+  $("login").classList.toggle("hidden",!!user);
+  $("app").classList.toggle("hidden",!user);
+
+  if(user){
+    $("who").textContent = user.email || "Driver";
+    await loadRequests();
+    clearInterval(poller);
+    poller = setInterval(loadRequests,5000);
+  }
+}
+
+$("loginBtn").onclick = async()=>{
+  const {data,error} = await db.auth.signInWithPassword({
+    email:$("email").value.trim(),
+    password:$("password").value
+  });
+
+  if(error){
+    message("loginMsg",error.message);
+  }else{
+    message("loginMsg","Signed in successfully.",true);
+    await showSession(data.session);
+  }
+};
+
+$("logoutBtn").onclick = async()=>{
+  stopGPS();
+  clearInterval(poller);
+  await db.auth.signOut();
+  showSession(null);
+};
+
+$("refreshBtn").onclick = loadRequests;
+
+async function createRequest(){
+  const name = $("customerName").value.trim();
+  const phone = $("phone").value.trim();
+  const address = $("address").value.trim();
+
+  if(!name || !phone || !address){
+    message("createMsg","Please complete all fields.");
+    return;
+  }
+
+  $("createBtn").disabled = true;
+
+  try{
+    const {data,error} = await db
+      .from("live_requests")
+      .insert({
+        tracking_number:trackingNumber(),
+        customer_name:name,
+        customer_phone:phone,
+        delivery_address:address,
+        created_by:user.id
+      })
+      .select("id,tracking_number,public_token,expires_at")
+      .single();
+
+    if(error) throw error;
+
+    const customerURL =
+      location.origin +
+      location.pathname.replace(/driver\.html$/i,"customer.html") +
+      "?token=" + encodeURIComponent(data.public_token);
+
+    let digits = phone.replace(/\D/g,"");
+    if(digits.startsWith("0")){
+      digits = "27" + digits.substring(1);
+    }
+
+    const text =
+      `Hi ${name}, ZAK Express is arranging your delivery. ` +
+      `Please confirm if you are available to receive it within 5 minutes: ` +
+      customerURL;
+
+    const whatsappURL =
+      "https://wa.me/" + digits + "?text=" +
+      encodeURIComponent(text);
+
+    message(
+      "createMsg",
+      "Request created: " + data.tracking_number +
+      "\nOpening WhatsApp. Please press Send in WhatsApp.",
+      true
+    );
+
+    window.open(whatsappURL,"_blank");
+
+    $("customerName").value = "";
+    $("phone").value = "";
+    $("address").value = "";
+
+    await loadRequests();
+
+  }catch(error){
+    message("createMsg",error.message || "Request could not be created.");
+  }finally{
+    $("createBtn").disabled = false;
+  }
+}
+
+$("createBtn").onclick = createRequest;
+
+async function loadRequests(){
+  if(!user) return;
+
+  const {data,error} = await db
+    .from("live_requests")
+    .select(
+      "id,tracking_number,customer_name,customer_phone," +
+      "delivery_address,status,expires_at,created_at"
+    )
+    .eq("created_by",user.id)
+    .order("created_at",{ascending:false})
+    .limit(30);
+
+  if(error){
+    $("requests").textContent = error.message;
+    return;
+  }
+
+  if(!data.length){
+    $("requests").textContent = "No delivery requests yet.";
+    return;
+  }
+
+  $("requests").innerHTML = data.map(r=>{
+    let action = "";
+
+    if(r.status === "available"){
+      action =
+        `<button class="yellow full"
+        onclick="startJourney('${r.id}')">
+        START JOURNEY
+        </button>`;
+    }
+
+    if(r.status === "on_the_way"){
+      action =
+        `<button class="red full"
+        onclick="resumeJourney('${r.id}')">
+        RESUME GPS
+        </button>`;
+    }
+
+    return `
+      <div class="item">
+        <div class="row">
+          <strong>${escapeHTML(r.customer_name)}</strong>
+          <span class="pill">
+            ${escapeHTML(r.status.replaceAll("_"," "))}
+          </span>
+        </div>
+        <p class="muted">
+          ${escapeHTML(r.tracking_number)}<br>
+          ${escapeHTML(r.delivery_address)}
+        </p>
+        ${action}
+      </div>
+    `;
+  }).join("");
+}
+
+async function startJourney(id){
+  const {data,error} = await db.rpc(
+    "start_live_journey",
+    {p_request_id:id}
+  );
+
+  if(error || !data?.success){
+    alert(error?.message || data?.message || "Could not start journey.");
+    return;
+  }
+
+  activeId = id;
+  startGPS(id);
+  await loadRequests();
+}
+
+function resumeJourney(id){
+  activeId = id;
+  startGPS(id);
+}
+
+function startGPS(id){
+  if(!navigator.geolocation){
+    alert("GPS is not supported by this browser.");
+    return;
+  }
+
+  stopGPS();
+
+  activeId = id;
+
+  $("active").innerHTML = `
+    <strong>Journey active</strong>
+    <p class="muted">
+      Your live location is being shared with the customer.
+      Keep this page open and allow location access.
+    </p>
+    <button class="red full" onclick="completeJourney()">
+      COMPLETE DELIVERY
+    </button>
+  `;
+
+  watchId = navigator.geolocation.watchPosition(
+    async position=>{
+      const {latitude,longitude,accuracy} = position.coords;
+
+      const {data,error} = await db.rpc(
+        "update_live_driver_location",
+        {
+          p_request_id:id,
+          p_latitude:latitude,
+          p_longitude:longitude,
+          p_accuracy:accuracy
+        }
+      );
+
+      if(error || !data?.success){
+        message(
+          "createMsg",
+          error?.message || data?.message || "GPS update failed."
+        );
+      }else{
+        message(
+          "createMsg",
+          "Live GPS location updated.",
+          true
+        );
+      }
+    },
+    error=>{
+      message("createMsg","GPS error: " + error.message);
+    },
+    {
+      enableHighAccuracy:true,
+      maximumAge:3000,
+      timeout:15000
+    }
+  );
+}
+
+function stopGPS(){
+  if(watchId !== null){
+    navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+  }
+  activeId = null;
+}
+
+async function completeJourney(){
+  if(!activeId) return;
+
+  const id = activeId;
+
+  const {data,error} = await db.rpc(
+    "complete_live_journey",
+    {p_request_id:id}
+  );
+
+  if(error || !data?.success){
+    alert(error?.message || data?.message || "Could not complete delivery.");
+    return;
+  }
+
+  stopGPS();
+
+  $("active").textContent =
+    "Delivery completed. Live location sharing has stopped.";
+
+  message("createMsg","Delivery completed successfully.",true);
+
+  await loadRequests();
+}
+
+window.startJourney = startJourney;
+window.resumeJourney = resumeJourney;
+window.completeJourney = completeJourney;
+
+db.auth.getSession().then(({data})=>{
+  showSession(data.session);
+});
+
+db.auth.onAuthStateChange((_event,session)=>{
+  if(!session){
+    clearInterval(poller);
+    stopGPS();
+    showSession(null);
+  }
+});
+</script>
+</body>
+</html>
+
