@@ -228,8 +228,7 @@ const {data,error}=await db
 .order("created_at",{ascending:false});
 
 if(error){
-console.error("Assigned customer loading error:",error);
-return;
+alert("Assigned customer loading error: "+error.message);
 }
 
 const dropdown=$("savedCustomer");
