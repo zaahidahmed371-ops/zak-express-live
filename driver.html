@@ -79,12 +79,21 @@ button:disabled{opacity:.55}
 <div class="two-col">
 <section class="card">
 <div class="section-head"><div class="section-icon">📦</div><div><h2 class="section-title">New delivery</h2><p class="sub">Send your customer a quick availability link.</p></div></div>
+
+<label for="savedCustomer">Select saved customer</label>
+<select id="savedCustomer" onchange="selectCustomer()">
+<option value="">➕ Add new customer / Select customer</option>
+</select>
+
 <label for="customerName">Customer name</label>
 <input id="customerName" placeholder="Customer name" autocomplete="name">
+
 <label for="phone">Customer WhatsApp number</label>
 <input id="phone" type="tel" placeholder="e.g. 0821234567" autocomplete="tel">
+
 <label for="address">Delivery address</label>
 <input id="address" placeholder="Full delivery address" autocomplete="street-address">
+
 <label for="vehicleRegistration">Vehicle registration number</label>
 <input id="vehicleRegistration" placeholder="e.g. CA 123-456" maxlength="20" autocomplete="off">
 <button id="createBtn" class="yellow full">CREATE DELIVERY REQUEST 🚀</button>
