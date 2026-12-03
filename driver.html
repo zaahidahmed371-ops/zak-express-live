@@ -222,39 +222,53 @@ async function loadCustomers(){
 if(!user)return;
 
 const {data,error}=await db
-.from("live_customers")
-.select("id,customer_name,customer_phone,delivery_address")
-.eq("created_by",user.id)
-.order("customer_name");
+.from("parcels")
+.select("id,tracking_number,recipient_name,recipient_phone,delivery_address,suburb,created_at,status")
+.eq("assigned_driver_id",user.id)
+.order("created_at",{ascending:false});
 
 if(error){
-console.error("Customer loading error:",error);
+console.error("Assigned customer loading error:",error);
 return;
 }
-window.savedCustomers=data||[];
-const dropdown=$("savedCustomer");
-dropdown.innerHTML='<option value="">➕ Add new customer / Select customer</option>';
 
-(data||[]).forEach(customer=>{
+const dropdown=$("savedCustomer");
+window.savedCustomers=[];
+
+dropdown.innerHTML='<option value="">Select assigned customer...</option>';
+
+const seen=new Set();
+
+(data||[]).forEach(parcel=>{
+if(["delivered","returned"].includes(parcel.status))return;
+
+const key=(parcel.recipient_phone||"").trim()+"|"+
+(parcel.delivery_address||"").trim();
+
+if(seen.has(key))return;
+seen.add(key);
+
+const customer={
+id:parcel.id,
+customer_name:parcel.recipient_name,
+customer_phone:parcel.recipient_phone,
+delivery_address:parcel.delivery_address
+};
+
+window.savedCustomers.push(customer);
+
 const option=document.createElement("option");
 option.value=customer.id;
-option.textContent=customer.customer_name+" - "+customer.customer_phone;
+option.textContent=customer.customer_name+" - "+parcel.tracking_number;
 dropdown.appendChild(option);
 });
 }
 
 function selectCustomer(){
-const dropdown=$("savedCustomer");
-const id=dropdown.value;
+const id=$("savedCustomer").value;
 
-if(!id){
-$("customerName").value="";
-$("phone").value="";
-$("address").value="";
-return;
-}
+const customer=window.savedCustomers.find(c=>c.id===id);
 
-const customer=window.savedCustomers?.find(c=>c.id===id);
 if(!customer)return;
 
 $("customerName").value=customer.customer_name;
