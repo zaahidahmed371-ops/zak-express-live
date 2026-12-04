@@ -808,28 +808,8 @@ async function updateMap(){
 
         let minutes = baseMinutes;
 
-        // Adjust ETA using recent real driving speed
-        const speeds = updateMap.etaState.speeds;
-
-        if(speeds.length > 0){
-          const averageSpeed =
-            speeds.reduce((total,value)=>total+value,0) /
-            speeds.length;
-
-          const observedMinutes =
-            (route.distance/1000) /
-            Math.max(averageSpeed,10) * 60;
-
-          minutes = Math.max(
-            1,
-            Math.round(
-              Math.max(
-                baseMinutes * 0.75,
-                baseMinutes * 0.4 + observedMinutes * 0.6
-              )
-            )
-          );
-        }
+      // Use calibrated route ETA
+let minutes = baseMinutes;
 $("etaTime").textContent = minutes + " min";
 $("etaDistance").textContent = km + " km";
         $("mapInfo").textContent =
