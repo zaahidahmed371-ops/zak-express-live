@@ -605,6 +605,7 @@ async function geocodeAddress(address){
   return null;
 }
 
+
 async function updateMap(){
   const {data,error} = await db.rpc(
     "get_customer_live_tracking",
@@ -627,6 +628,49 @@ async function updateMap(){
     Number(data.latitude),
     Number(data.longitude)
   ];
+
+  const now = Date.now();
+
+  // Track actual driver movement over time
+  if(!updateMap.etaState){
+    updateMap.etaState = {
+      samplePosition: driver,
+      sampleTime: now,
+      speeds: []
+    };
+  }else{
+    const state = updateMap.etaState;
+    const elapsed = now - state.sampleTime;
+
+    if(elapsed >= 30000){
+      const toRad = value => value * Math.PI / 180;
+
+      const lat1 = toRad(state.samplePosition[0]);
+      const lat2 = toRad(driver[0]);
+      const dLat = lat2 - lat1;
+      const dLon = toRad(driver[1] - state.samplePosition[1]);
+
+      const a =
+        Math.sin(dLat/2) ** 2 +
+        Math.cos(lat1) * Math.cos(lat2) *
+        Math.sin(dLon/2) ** 2;
+
+      const distance = 6371000 *
+        2 * Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+
+      let speed = distance < 35
+        ? 0
+        : (distance / 1000) / (elapsed / 3600000);
+
+      if(speed <= 100){
+        state.speeds.push(speed);
+        state.speeds = state.speeds.slice(-4);
+      }
+
+      state.samplePosition = driver;
+      state.sampleTime = now;
+    }
+  }
 
   if(!map){
     map = L.map("map").setView(driver,14);
@@ -666,8 +710,6 @@ async function updateMap(){
     }
   }
 
-  const now = Date.now();
-
   if(destinationCoords && now-lastRoute > 30000){
     lastRoute = now;
 
@@ -698,12 +740,38 @@ async function updateMap(){
         ).addTo(map);
 
         const route = result.routes[0];
-
         const km = (route.distance/1000).toFixed(1);
-        const minutes = Math.max(
+
+        // Existing calibrated OSRM estimate
+        const baseMinutes = Math.max(
           1,
           Math.round((route.duration/60)*2)
         );
+
+        let minutes = baseMinutes;
+
+        // Adjust ETA using recent real driving speed
+        const speeds = updateMap.etaState.speeds;
+
+        if(speeds.length > 0){
+          const averageSpeed =
+            speeds.reduce((total,value)=>total+value,0) /
+            speeds.length;
+
+          const observedMinutes =
+            (route.distance/1000) /
+            Math.max(averageSpeed,10) * 60;
+
+          minutes = Math.max(
+            1,
+            Math.round(
+              Math.max(
+                baseMinutes * 0.75,
+                baseMinutes * 0.4 + observedMinutes * 0.6
+              )
+            )
+          );
+        }
 
         $("mapInfo").textContent =
           `🚚 Your driver is approximately ${km} km away · ${minutes} min estimated driving time.`;
@@ -730,6 +798,8 @@ async function updateMap(){
 
   setTimeout(()=>map?.invalidateSize(),100);
 }
+
+
 
 loadDetails();
 
