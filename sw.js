@@ -1,5 +1,5 @@
 
-const CACHE_NAME = "zak-express-live-v2";
+const CACHE_NAME = "zak-express-v3";
 
 const APP_SHELL = [
   "/driver.html",
