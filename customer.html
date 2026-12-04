@@ -614,7 +614,7 @@ async function refresh(){
   if(status === "on_the_way"){
     hide("finished");
     show("tracking");
-    $("trackStatus").textContent = "Driver is on the way";
+    $("trackStatus").textContent = "Your ZAK Express driver is heading to you";
     await updateMap();
     return;
   }
