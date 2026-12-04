@@ -830,7 +830,8 @@ async function updateMap(){
             )
           );
         }
-
+$("etaTime").textContent = minutes + " min";
+$("etaDistance").textContent = km + " km";
         $("mapInfo").textContent =
           `🚚 Your driver is approximately ${km} km away · ${minutes} min estimated driving time.`;
       }
