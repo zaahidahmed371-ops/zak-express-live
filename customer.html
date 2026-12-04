@@ -799,17 +799,13 @@ async function updateMap(){
 
         const route = result.routes[0];
         const km = (route.distance/1000).toFixed(1);
+// Existing calibrated OSRM estimate
+const baseMinutes = Math.max(
+  1,
+  Math.round((route.duration/60)*2)
+);
 
-        // Existing calibrated OSRM estimate
-        const baseMinutes = Math.max(
-          1,
-          Math.round((route.duration/60)*2)
-        );
-
-        let minutes = baseMinutes;
-
-      // Use calibrated route ETA
-let minutes = baseMinutes;
+const minutes = baseMinutes;
 $("etaTime").textContent = minutes + " min";
 $("etaDistance").textContent = km + " km";
         $("mapInfo").textContent =
