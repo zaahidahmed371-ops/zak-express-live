@@ -1,6 +1,6 @@
 {
-  "name": "ZAK Express Live",
-  "short_name": "ZAK Live",
+  "name": "ZAK Express",
+  "short_name": "ZAK Express",
   "description": "ZAK Express driver and live delivery tracking",
   "start_url": "/driver.html",
   "scope": "/",
