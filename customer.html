@@ -702,7 +702,7 @@ async function updateMap(){
         const km = (route.distance/1000).toFixed(1);
         const minutes = Math.max(
           1,
-          Math.round(route.duration/60)
+          Math.round((route.duration/60)*2)
         );
 
         $("mapInfo").textContent =
