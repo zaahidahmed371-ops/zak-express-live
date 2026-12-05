@@ -165,13 +165,35 @@ poller=setInterval(loadRequests,5000);
 }else clearInterval(poller);
 }
 $("loginBtn").onclick=async()=>{
-$("loginBtn").disabled=true;
-const {data,error}=await db.auth.signInWithPassword({
-email:$("email").value.trim(),password:$("password").value
-});
-if(error)message("loginMsg",error.message);
-else{message("loginMsg","Signed in successfully.",true);await showSession(data.session);}
-$("loginBtn").disabled=false;
+  $("loginBtn").disabled=true;
+
+  const email=$("email").value.trim();
+  const password=$("password").value;
+
+  const {data,error}=await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if(error){
+    message("loginMsg",error.message);
+  }else{
+    const {error:mainError}=await mainDb.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if(mainError){
+      await db.auth.signOut();
+      await mainDb.auth.signOut();
+      message("loginMsg","Main ZAK Express login failed: "+mainError.message);
+    }else{
+      message("loginMsg","Signed in successfully.",true);
+      await showSession(data.session);
+    }
+  }
+
+  $("loginBtn").disabled=false;
 };
 $("logoutBtn").onclick=async()=>{
 stopGPS();clearInterval(poller);await db.auth.signOut();showSession(null);
