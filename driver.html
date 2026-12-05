@@ -260,14 +260,23 @@ $("createBtn").onclick=createRequest;
 async function loadCustomers(){
 if(!user)return;
 
-const {data,error}=await db
+const {data:mainSession}=await mainDb.auth.getSession();
+const mainUser=mainSession?.session?.user;
+
+if(!mainUser){
+alert("Main ZAK Express login is missing. Please sign in again.");
+return;
+}
+
+const {data,error}=await mainDb
 .from("parcels")
 .select("id,tracking_number,recipient_name,recipient_phone,delivery_address,suburb,created_at,status")
-.eq("assigned_driver_id",user.id)
+.eq("assigned_driver_id",mainUser.id)
 .order("created_at",{ascending:false});
 
 if(error){
 alert("Assigned customer loading error: "+error.message);
+return;
 }
 
 const dropdown=$("savedCustomer");
