@@ -196,7 +196,11 @@ $("loginBtn").onclick=async()=>{
   $("loginBtn").disabled=false;
 };
 $("logoutBtn").onclick=async()=>{
-stopGPS();clearInterval(poller);await db.auth.signOut();showSession(null);
+stopGPS();
+clearInterval(poller);
+await db.auth.signOut();
+await mainDb.auth.signOut();
+showSession(null);
 };
 $("refreshBtn").onclick=loadRequests;
 
