@@ -318,7 +318,6 @@ dropdown.appendChild(option);
 
 function selectCustomer(){
 const id=$("savedCustomer").value;
-
 const customer=window.savedCustomers.find(c=>c.id===id);
 
 if(!customer)return;
@@ -326,6 +325,9 @@ if(!customer)return;
 $("customerName").value=customer.customer_name;
 $("phone").value=customer.customer_phone;
 $("address").value=customer.delivery_address;
+
+// Keep the original ZAK Express tracking number
+window.selectedParcelTrackingNumber=customer.tracking_number;
 }
 async function loadRequests(){
 if(!user)return;
