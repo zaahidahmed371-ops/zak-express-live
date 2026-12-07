@@ -232,7 +232,7 @@ if(customerError)throw customerError;
 
 await loadCustomers();
   const {data,error}=await db.from("live_requests").insert({
-tracking_number:trackingNumber(),
+tracking_number:window.selectedParcelTrackingNumber||trackingNumber(),
 customer_name:name,
 customer_phone:phone,
 delivery_address:address,
