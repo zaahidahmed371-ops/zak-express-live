@@ -357,7 +357,115 @@ const statusClass=["available","on_the_way","completed","unavailable","expired",
 return '<div class="item"><div class="row"><strong>'+escapeHTML(r.customer_name)+'</strong><span class="pill '+statusClass+'">'+escapeHTML(r.status.replaceAll("_"," "))+'</span></div><p class="muted"><strong>'+escapeHTML(r.tracking_number)+'</strong><br>'+escapeHTML(r.delivery_address)+'<br>🚘 Vehicle: '+escapeHTML(r.vehicle_registration||"Not recorded")+'</p>'+action+'</div>';
 }).join("");
 }
+async function loadAssignedParcels(){
+  const box=$("assignedParcels");
+  if(!box)return;
 
+  const {data:{user:mainUser},error:authError}=await mainDb.auth.getUser();
+
+  if(authError||!mainUser){
+    box.textContent="Main ZAK Express driver login required.";
+    return;
+  }
+
+  const {data,error}=await mainDb
+    .from("parcels")
+    .select("id,tracking_number,recipient_name,delivery_address,suburb,status")
+    .eq("assigned_driver_id",mainUser.id)
+    .order("created_at",{ascending:false});
+
+  if(error){
+    box.textContent="Could not load assigned parcels: "+error.message;
+    return;
+  }
+
+  if(!data?.length){
+    box.textContent="No parcels are assigned to your driver account yet.";
+    return;
+  }
+
+  box.innerHTML="";
+
+  data.forEach(p=>{
+    const item=document.createElement("div");
+    item.className="item";
+
+    const title=document.createElement("strong");
+    title.textContent=p.tracking_number+" — "+(p.recipient_name||"Customer");
+
+    const details=document.createElement("p");
+    details.className="muted";
+    details.textContent=(p.delivery_address||"")+
+      " | "+(p.suburb||"")+
+      " | Current status: "+p.status;
+
+    const select=document.createElement("select");
+
+    const statuses=[
+      ["collected","Collected"],
+      ["in_transit","In Transit"],
+      ["out_for_delivery","Out for Delivery"],
+      ["delivered","Delivered"],
+      ["failed","Failed"]
+    ];
+
+    if(!statuses.some(s=>s[0]===p.status)){
+      statuses.unshift([p.status,p.status]);
+    }
+
+    statuses.forEach(s=>{
+      const option=document.createElement("option");
+      option.value=s[0];
+      option.textContent=s[1];
+      select.appendChild(option);
+    });
+
+    select.value=p.status;
+
+    select.onchange=async()=>{
+      const newStatus=select.value;
+      select.disabled=true;
+
+      const {error:updateError}=await mainDb
+        .from("parcels")
+        .update({
+          status:newStatus,
+          updated_at:new Date().toISOString()
+        })
+        .eq("id",p.id)
+        .eq("assigned_driver_id",mainUser.id);
+
+      if(updateError){
+        alert("Status update failed: "+updateError.message);
+        select.value=p.status;
+        select.disabled=false;
+        return;
+      }
+
+      const {error:eventError}=await mainDb
+        .from("parcel_events")
+        .insert({
+          parcel_id:p.id,
+          status:newStatus,
+          location_label:"ZAK Express Driver",
+          notes:"Driver updated delivery status",
+          event_time:new Date().toISOString(),
+          created_by:mainUser.id
+        });
+
+      if(eventError){
+        alert("Status saved, but tracking history failed: "+eventError.message);
+      }else{
+        alert("Delivery status updated successfully.");
+      }
+
+      await loadAssignedParcels();
+    };
+
+    item.append(title,details,select);
+    box.appendChild(item);
+  });
+}
 async function startJourney(id){
 const {data,error}=await db.rpc("start_live_journey",{p_request_id:id});
 if(error||!data?.success){alert(error?.message||data?.message||"Could not start journey.");return;}
