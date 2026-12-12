@@ -391,14 +391,22 @@ async function loadAssignedParcels(){
     const item=document.createElement("div");
     item.className="item";
 
+        const head=document.createElement("div");
+    head.className="row";
+
     const title=document.createElement("strong");
-    title.textContent=p.tracking_number+" — "+(p.recipient_name||"Customer");
+    title.textContent=p.recipient_name||"Customer";
+
+    const badge=document.createElement("span");
+    badge.className="pill parcel-"+p.status;
+    badge.textContent=String(p.status||"").replaceAll("_"," ");
+    head.append(title,badge);
 
     const details=document.createElement("p");
     details.className="muted";
-    details.textContent=(p.delivery_address||"")+
-      " | "+(p.suburb||"")+
-      " | Current status: "+p.status;
+    details.innerHTML="<strong>"+escapeHTML(p.tracking_number)+"</strong><br>"+
+      escapeHTML(p.delivery_address||"")+
+      (p.suburb?" · "+escapeHTML(p.suburb):"");
 
     const select=document.createElement("select");
 
