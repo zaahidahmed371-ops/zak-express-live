@@ -463,8 +463,17 @@ async function loadAssignedParcels(){
 
     select.value=p.status;
 
-    select.onchange=async()=>{
+        select.onchange=async()=>{
       const newStatus=select.value;
+
+      if(["delivered","failed"].includes(newStatus)){
+        const label=newStatus==="delivered"?"DELIVERED":"FAILED";
+        if(!confirm("Mark "+p.tracking_number+" as "+label+"?")){
+          select.value=p.status;
+          return;
+        }
+      }
+
       select.disabled=true;
 
       const {error:updateError}=await mainDb
