@@ -168,7 +168,13 @@ const mainDb = window.supabase.createClient(MAIN_SUPABASE_URL, MAIN_SUPABASE_KEY
 });
 const $=id=>document.getElementById(id);
 let user=null,poller=null,watchId=null,activeId=null;
-
+let parcelView="active";
+function setParcelView(view){
+  parcelView=view;
+  $("tabActive").classList.toggle("on",view==="active");
+  $("tabArchive").classList.toggle("on",view==="archive");
+  loadAssignedParcels();
+}
 function message(id,text,success=false){
 $(id).textContent=text;
 $(id).className="status "+(success?"ok":"err");
