@@ -403,14 +403,20 @@ async function loadAssignedParcels(){
     return;
   }
 
-  if(!data?.length){
-    box.textContent="No parcels are assigned to your driver account yet.";
+    const doneStatuses=["delivered","returned"];
+  const list=(data||[]).filter(p=>
+    parcelView==="archive"?doneStatuses.includes(p.status):!doneStatuses.includes(p.status));
+
+  if(!list.length){
+    box.textContent=parcelView==="archive"
+      ?"No delivered parcels yet."
+      :"No active parcels right now.";
     return;
   }
 
   box.innerHTML="";
 
-  data.forEach(p=>{
+  list.forEach(p=>{
     const item=document.createElement("div");
     item.className="item";
 
