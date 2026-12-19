@@ -585,5 +585,24 @@ if ("serviceWorker" in navigator) {
   <button type="button" class="yes" id="cfmYes">Yes, confirm</button>
   <button type="button" class="no" id="cfmNo">Cancel</button>
 </div></div>
+<script>
+window.askConfirm=function(title,text,yesLabel){
+  return new Promise(function(resolve){
+    var m=document.getElementById('cfm');
+    document.getElementById('cfmTitle').textContent=title;
+    document.getElementById('cfmText').textContent=text;
+    document.getElementById('cfmYes').textContent=yesLabel||'Yes, confirm';
+    m.classList.add('show');
+    function done(v){
+      m.classList.remove('show');
+      document.getElementById('cfmYes').onclick=null;
+      document.getElementById('cfmNo').onclick=null;
+      resolve(v);
+    }
+    document.getElementById('cfmYes').onclick=function(){done(true);};
+    document.getElementById('cfmNo').onclick=function(){done(false);};
+  });
+};
+</script>
 </body>
 </html>
