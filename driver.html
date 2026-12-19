@@ -476,7 +476,7 @@ async function loadAssignedParcels(){
 
       if(["delivered","failed"].includes(newStatus)){
         const label=newStatus==="delivered"?"DELIVERED":"FAILED";
-        if(!confirm("Mark "+p.tracking_number+" as "+label+"?")){
+        if(!(await askConfirm("Mark as "+label+"?", p.tracking_number, "Yes, "+label.toLowerCase()))){
           select.value=p.status;
           return;
         }
