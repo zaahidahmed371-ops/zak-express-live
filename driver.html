@@ -79,6 +79,14 @@ select{
 .tabs{display:flex;gap:8px;margin:0 0 12px}
 .tab{background:#eef3fb;color:#334155;border:1px solid #d6dfeb;padding:10px 18px;border-radius:30px;font-size:13px}
 .tab.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+#cfm{position:fixed;inset:0;background:rgba(10,14,74,.75);display:none;align-items:center;justify-content:center;z-index:9999;padding:20px}
+#cfm.show{display:flex}
+#cfm .box{background:#fff;color:#0a0e4a;border-radius:22px;padding:24px;max-width:340px;width:100%;text-align:center;font-family:system-ui,sans-serif}
+#cfm h3{margin:0 0 8px;font-size:20px}
+#cfm p{margin:0 0 18px;font-size:15px;word-break:break-all}
+#cfm button{width:100%;padding:14px;border:0;border-radius:14px;font-size:16px;font-weight:700;margin-top:8px}
+#cfm .yes{background:#ffd21f;color:#0a0e4a}
+#cfm .no{background:#eef0ff;color:#0a0e4a}
 </style>
 </head>
 <body>
@@ -571,5 +579,11 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
+<div id="cfm"><div class="box">
+  <h3 id="cfmTitle"></h3>
+  <p id="cfmText"></p>
+  <button type="button" class="yes" id="cfmYes">Yes, confirm</button>
+  <button type="button" class="no" id="cfmNo">Cancel</button>
+</div></div>
 </body>
 </html>
