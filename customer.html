@@ -641,25 +641,38 @@ async function refresh(){
   );
 }
 
+const geocodeCache={};
 async function geocodeAddress(address){
-  try{
-    const url =
-      "https://nominatim.openstreetmap.org/search?format=json&limit=1&q="
-      + encodeURIComponent(address);
+  address=(address||"").trim();
+  if(!address)return null;
+  const cached=geocodeCache[address];
+  if(cached&&(cached.coords||Date.now()-cached.at<120000))return cached.coords;
 
-    const response = await fetch(url);
-    const results = await response.json();
+  const withCountry=s=>/south africa/i.test(s)?s:s+", South Africa";
+  const parts=address.split(",").map(s=>s.trim()).filter(Boolean);
+  const tries=[withCountry(address)];
+  const noUnit=address.replace(/\(.*?\)/g,"").replace(/\b(unit|flat|apt|apartment|door|room)\s*\w+\b,?/ig,"").replace(/\s{2,}/g," ").trim();
+  if(noUnit&&noUnit!==address)tries.push(withCountry(noUnit));
+  if(parts.length>2)tries.push(withCountry(parts.slice(1).join(", ")));
+  if(parts.length>1)tries.push(withCountry(parts.slice(-2).join(", ")));
+  const unique=tries.filter((t,i)=>tries.indexOf(t)===i);
 
-    if(results[0]){
-      return [
-        Number(results[0].lat),
-        Number(results[0].lon)
-      ];
+  for(let i=0;i<unique.length;i++){
+    if(i>0)await new Promise(r=>setTimeout(r,1100));
+    try{
+      const url="https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=za&viewbox=18.2,-33.5,19.2,-34.5&q="+encodeURIComponent(unique[i]);
+      const response=await fetch(url);
+      const results=await response.json();
+      if(results[0]){
+        const coords=[Number(results[0].lat),Number(results[0].lon)];
+        geocodeCache[address]={coords:coords,at:Date.now()};
+        return coords;
+      }
+    }catch(error){
+      console.log(error);
     }
-  }catch(error){
-    console.log(error);
   }
-
+  geocodeCache[address]={coords:null,at:Date.now()};
   return null;
 }
 
