@@ -524,6 +524,48 @@ async function loadAssignedParcels(){
     box.appendChild(item);
   });
 }
+async function startLiveForParcel(p){
+  let reg=localStorage.getItem("zakVehicleReg")||"";
+  if(!reg){
+    reg=(prompt("Vehicle registration number (saved for next time):")||"").trim().toUpperCase();
+    if(reg)localStorage.setItem("zakVehicleReg",reg);
+  }
+  const {data:existing,error:findError}=await db.from("live_requests")
+    .select("id,public_token")
+    .eq("tracking_number",p.tracking_number)
+    .eq("created_by",user.id)
+    .maybeSingle();
+  if(findError){alert("Live tracking error: "+findError.message);return;}
+  let req=existing;
+  if(!req){
+    const {data,error}=await db.from("live_requests").insert({
+      tracking_number:p.tracking_number,
+      customer_name:p.recipient_name||"Customer",
+      customer_phone:p.recipient_phone||"",
+      delivery_address:p.delivery_address||"",
+      vehicle_registration:reg||null,
+      created_by:user.id
+    }).select("id,public_token").single();
+    if(error){alert("Could not start live tracking: "+error.message);return;}
+    req=data;
+  }
+  const {data:started,error:startError}=await db.rpc("start_live_journey",{p_request_id:req.id});
+  if(startError||!started?.success){alert(startError?.message||started?.message||"Could not start journey.");return;}
+  startGPS(req.id);
+  window.activeParcelTracking=p.tracking_number;
+  let digits=(p.recipient_phone||"").replace(/\D/g,"");
+  if(digits.startsWith("0"))digits="27"+digits.substring(1);
+  const url=location.origin+"/customer.html?token="+encodeURIComponent(req.public_token);
+  const text="Hi "+(p.recipient_name||"there")+", your ZAK Express parcel "+p.tracking_number+" is out for delivery. Watch your driver live here: "+url;
+  const wa=document.createElement("a");
+  wa.href="https://wa.me/"+digits+"?text="+encodeURIComponent(text);
+  wa.target="_blank";
+  wa.rel="noopener";
+  wa.textContent="Send live map link on WhatsApp";
+  wa.style.cssText="display:block;text-align:center;background:#19a66b;color:#fff;padding:14px;border-radius:11px;font-weight:800;text-decoration:none;margin-top:10px";
+  $("active").appendChild(wa);
+}
+window.startLiveForParcel=startLiveForParcel;
 async function startJourney(id){
 const {data,error}=await db.rpc("start_live_journey",{p_request_id:id});
 if(error||!data?.success){alert(error?.message||data?.message||"Could not start journey.");return;}
