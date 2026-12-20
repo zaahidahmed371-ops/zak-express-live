@@ -514,7 +514,14 @@ async function loadAssignedParcels(){
       if(eventError){
         alert("Status saved, but tracking history failed: "+eventError.message);
       }else{
-        alert("Delivery status updated successfully.");
+    
+            if(newStatus==="out_for_delivery"){
+        await startLiveForParcel(p);
+      }
+      if(["delivered","failed"].includes(newStatus)&&window.activeParcelTracking===p.tracking_number){
+        await completeJourney();
+        window.activeParcelTracking=null;
+      }  alert("Delivery status updated successfully.");
       }
 
       await loadAssignedParcels();
