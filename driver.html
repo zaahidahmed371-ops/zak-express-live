@@ -688,5 +688,36 @@ window.askConfirm=function(title,text,yesLabel){
   });
 })();
 </script>
+<script>
+(function(){
+  const card=document.getElementById("active").closest(".card");
+  const area=document.createElement("div");
+  card.appendChild(area);
+  const original=window.startLiveForParcel;
+  window.startLiveForParcel=async function(p){
+    await original(p);
+    card.classList.remove("hidden");
+    area.innerHTML="";
+    const note=document.createElement("p");
+    note.className="muted";
+    note.textContent="Confirm address: "+(p.delivery_address||"")+" "+(p.suburb||"");
+    area.appendChild(note);
+    const {PlaceAutocompleteElement}=await google.maps.importLibrary("places");
+    const search=new PlaceAutocompleteElement({includedRegionCodes:["za"]});
+    area.appendChild(search);
+    search.addEventListener("gmp-select",async({placePrediction})=>{
+      const place=placePrediction.toPlace();
+      await place.fetchFields({fields:["location"]});
+      const {error}=await db.rpc("set_live_destination",{
+        p_tracking:p.tracking_number,
+        p_lat:place.location.lat(),
+        p_lng:place.location.lng()
+      });
+      note.textContent=error?"Could not save: "+error.message:"✓ Destination saved";
+    });
+  };
+})();
+</script>
+<script async src="https://maps.googleapis.com/maps/api/js?key=YOUR_KEY&loading=async"></script>
 </body>
 </html>
