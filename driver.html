@@ -655,5 +655,38 @@ window.askConfirm=function(title,text,yesLabel){
   });
 };
 </script>
+<script>
+(function(){
+  const box=document.getElementById("active");
+  box.closest(".card").classList.remove("hidden");
+  const note=document.createElement("div");
+  box.after(note);
+  const oldMessage=message;
+  message=function(id,text,ok){
+    oldMessage(id,text,ok);
+    if(text.includes("GPS")){
+      note.textContent=text+" ("+new Date().toLocaleTimeString()+")";
+      note.className="status "+(ok?"ok":"err");
+    }
+  };
+  async function resume(){
+    if(!user||watchId!==null)return;
+    const {data}=await db.from("live_requests").select("id,tracking_number")
+      .eq("created_by",user.id).eq("status","on_the_way")
+      .order("created_at",{ascending:false}).limit(1);
+    if(!data||!data.length||watchId!==null)return;
+    window.activeParcelTracking=data[0].tracking_number;
+    startGPS(data[0].id);
+  }
+  setInterval(resume,5000);
+  document.addEventListener("visibilitychange",()=>{
+    if(document.hidden)return;
+    if(!activeId){resume();return;}
+    const link=box.querySelector("a");
+    startGPS(activeId);
+    if(link)box.appendChild(link);
+  });
+})();
+</script>
 </body>
 </html>
