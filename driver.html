@@ -713,7 +713,14 @@ window.askConfirm=function(title,text,yesLabel){
         p_lat:place.location.lat(),
         p_lng:place.location.lng()
       });
-      note.textContent=error?"Could not save: "+error.message:"✓ Destination saved";
+  note.textContent=error?"Could not save: "+error.message:"✓ Destination saved";
+   area.querySelector("a")?.remove();
+const nav=document.createElement("a");
+nav.href="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+place.location.lat()+","+place.location.lng();
+nav.target="_blank";
+nav.textContent="🧭 Navigate in Google Maps";
+nav.style.cssText="display:block;text-align:center;background:#1268c4;color:#fff;padding:14px;border-radius:11px;font-weight:800;text-decoration:none;margin-top:10px";
+area.appendChild(nav);
     });
   };
 })();
