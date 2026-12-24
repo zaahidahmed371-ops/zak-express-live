@@ -500,8 +500,9 @@ async function loadAssignedParcels(){
       const {error:updateError}=await mainDb
         .from("parcels")
         .update({
-          status:newStatus,
-          updated_at:new Date().toISOString()
+                    status:newStatus,
+          updated_at:new Date().toISOString(),
+          ...(newStatus==="delivered"?{received_by:receivedBy,delivered_at:new Date().toISOString()}:{})
         })
         .eq("id",p.id)
         .eq("assigned_driver_id",mainUser.id);
