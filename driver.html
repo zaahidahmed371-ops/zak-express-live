@@ -479,7 +479,8 @@ async function loadAssignedParcels(){
             const nameBox=$("cfmName");
       nameBox.value="";
       nameBox.classList.toggle("hidden",newStatus!=="delivered");
-
+      $("cfmPin").value="";
+      $("cfmPin").classList.toggle("hidden",newStatus!=="delivered");
       if(["delivered","failed"].includes(newStatus)){
         const label=newStatus==="delivered"?"DELIVERED":"FAILED";
         if(!(await askConfirm("Mark as "+label+"?", p.tracking_number, "Yes, "+label.toLowerCase()))){
