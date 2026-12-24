@@ -476,12 +476,23 @@ async function loadAssignedParcels(){
         select.onchange=async()=>{
       const newStatus=select.value;
 
+            const nameBox=$("cfmName");
+      nameBox.value="";
+      nameBox.classList.toggle("hidden",newStatus!=="delivered");
+
       if(["delivered","failed"].includes(newStatus)){
         const label=newStatus==="delivered"?"DELIVERED":"FAILED";
         if(!(await askConfirm("Mark as "+label+"?", p.tracking_number, "Yes, "+label.toLowerCase()))){
           select.value=p.status;
           return;
         }
+      }
+
+      const receivedBy=nameBox.value.trim();
+      if(newStatus==="delivered"&&!receivedBy){
+        alert("Please type who received the parcel.");
+        select.value=p.status;
+        return;
       }
 
       select.disabled=true;
