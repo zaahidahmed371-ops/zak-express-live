@@ -495,7 +495,27 @@ async function loadAssignedParcels(){
         select.value=p.status;
         return;
       }
-
+      if(newStatus==="delivered"){
+        select.disabled=true;
+        const {data,error}=await mainDb.rpc("deliver_with_pin",{p_parcel:p.id,p_pin:$("cfmPin").value.trim(),p_name:receivedBy});
+        if(error||data!=="ok"){
+          alert(error?error.message:data);
+          select.value=p.status;
+          select.disabled=false;
+          return;
+        }
+        const done=document.createElement("div");
+        done.style.cssText="position:fixed;inset:0;background:#12845b;color:#fff;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center";
+        done.innerHTML='<div style="font-size:100px">✓</div><h2>Delivered successfully</h2><p>'+escapeHTML(p.tracking_number)+'</p>';
+        document.body.appendChild(done);
+        setTimeout(()=>done.remove(),3000);
+        if(window.activeParcelTracking===p.tracking_number){
+          await completeJourney();
+          window.activeParcelTracking=null;
+        }
+        await loadAssignedParcels();
+        return;
+      }
       select.disabled=true;
 
       const {error:updateError}=await mainDb
