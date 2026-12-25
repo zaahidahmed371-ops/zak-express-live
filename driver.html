@@ -407,7 +407,7 @@ async function loadAssignedParcels(){
 
   const {data,error}=await mainDb
     .from("parcels")
-        .select("id,tracking_number,recipient_name,recipient_phone,delivery_address,suburb,status")
+        .select("id,tracking_number,recipient_name,recipient_phone,delivery_address,suburb,status,delivery_type")
     .eq("assigned_driver_id",mainUser.id)
     .order("created_at",{ascending:false});
 
