@@ -448,7 +448,8 @@ async function loadAssignedParcels(){
     details.className="muted";
     details.innerHTML="<strong>"+escapeHTML(p.tracking_number)+"</strong><br>"+
       escapeHTML(p.delivery_address||"")+
-      (p.suburb?" · "+escapeHTML(p.suburb):"");
+            (p.suburb?" · "+escapeHTML(p.suburb):"")+
+      (p.delivery_type?"<br><strong>"+(p.delivery_type==="overnight"?"🌙 OVERNIGHT":"📦 Standard")+"</strong>":"");
 
     const select=document.createElement("select");
 
